@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knowledge Base</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #232733;
+      --border: #2e3345;
+      --text: #e1e4ed;
+      --text-muted: #8b8fa5;
+      --accent: #6c8cff;
+      --accent-dim: #3d5199;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --tag-bg: #2a2f40;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      background: var(--surface);
+    }
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .stats {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      padding: 1rem 2rem;
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.6rem 0.75rem 0.6rem 2.25rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box::before {
+      content: "\1F50D";
+      position: absolute;
+      left: 0.7rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+      opacity: 0.5;
+    }
+
+    select {
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .filter-tags {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      padding: 0 2rem 0.75rem;
+      background: var(--surface);
+    }
+    .filter-tag {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 99px;
+      background: var(--accent-dim);
+      color: var(--text);
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+    .filter-tag:hover { background: var(--accent); }
+    .filter-tag.active { background: var(--accent); }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-state h2 { font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--text); }
+    .empty-state p { font-size: 0.9rem; }
+
+    .entry-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .entry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+    .entry-card:hover { border-color: var(--accent-dim); }
+
+    .entry-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .entry-type {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 0.15rem;
+    }
+    .entry-type.video { background: #7c3aed33; color: #a78bfa; }
+    .entry-type.article { background: #2563eb33; color: #60a5fa; }
+    .entry-type.post { background: #0d948833; color: #34d399; }
+    .entry-type.paper { background: #ca8a0433; color: #fbbf24; }
+
+    .entry-title {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .entry-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .entry-title a:hover { color: var(--accent); }
+
+    .entry-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .entry-summary {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 0.6rem;
+    }
+
+    .entry-tags {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 99px;
+      background: var(--tag-bg);
+      color: var(--text-muted);
+    }
+    .tag.asset { background: #1e3a5f; color: #7cb3f0; }
+    .tag.strategy { background: #3b1f4e; color: #c084fc; }
+
+    /* Detail modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 3rem 1rem;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-width: 800px;
+      width: 100%;
+      padding: 2rem;
+    }
+    .modal-close {
+      float: right;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      margin: -0.5rem -0.5rem 0 0;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+    .modal .entry-meta { margin-bottom: 1rem; }
+    .modal-section { margin-bottom: 1.25rem; }
+    .modal-section h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.04em;
+    }
+    .modal-section p, .modal-section ul {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .modal-section ul { padding-left: 1.2rem; }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Knowledge Base</h1>
+    <span class="stats" id="stats"></span>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search entries..." />
+    </div>
+    <select id="typeFilter">
+      <option value="">All types</option>
+      <option value="video">Video</option>
+      <option value="article">Article</option>
+      <option value="post">Post</option>
+      <option value="paper">Paper</option>
+    </select>
+    <select id="categoryFilter">
+      <option value="">All sources</option>
+      <option value="competitor">Competitors</option>
+      <option value="peer">Peers & Educators</option>
+    </select>
+  </div>
+
+  <div class="filter-tags" id="activeTags"></div>
+
+  <main>
+    <div id="content">
+      <div class="loading">Loading...</div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const API = window.location.origin;
+    let allEntries = [];
+    let activeTagFilters = { tags: [], asset_classes: [], strategy_types: [] };
+
+    async function fetchEntries(query, type) {
+      const params = new URLSearchParams();
+      if (query) params.set("q", query);
+      else if (type) params.set("type", type);
+      params.set("limit", "100");
+
+      const res = await fetch(`${API}/api/entries?${params}`);
+      const data = await res.json();
+      return data;
+    }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch(`${API}/api/stats`);
+        return await res.json();
+      } catch { return { total: 0, byType: [] }; }
+    }
+
+    function collectAllTags(entries) {
+      const tags = new Set(), assets = new Set(), strategies = new Set();
+      for (const e of entries) {
+        (e.tags || []).forEach(t => tags.add(t));
+        (e.asset_classes || []).forEach(t => assets.add(t));
+        (e.strategy_types || []).forEach(t => strategies.add(t));
+      }
+      return { tags: [...tags].sort(), asset_classes: [...assets].sort(), strategy_types: [...strategies].sort() };
+    }
+
+    function renderTags(entries) {
+      const all = collectAllTags(entries);
+      const container = document.getElementById("activeTags");
+      container.innerHTML = "";
+
+      for (const tag of all.tags) {
+        const btn = document.createElement("button");
+        btn.className = "filter-tag" + (activeTagFilters.tags.includes(tag) ? " active" : "");
+        btn.textContent = tag;
+        btn.onclick = () => toggleFilter("tags", tag);
+        container.appendChild(btn);
+      }
+      for (const ac of all.asset_classes) {
+        const btn = document.createElement("button");
+        btn.className = "filter-tag" + (activeTagFilters.asset_classes.includes(ac) ? " active" : "");
+        btn.textContent = ac;
+        btn.onclick = () => toggleFilter("asset_classes", ac);
+        container.appendChild(btn);
+      }
+      for (const st of all.strategy_types) {
+        const btn = document.createElement("button");
+        btn.className = "filter-tag" + (activeTagFilters.strategy_types.includes(st) ? " active" : "");
+        btn.textContent = st;
+        btn.onclick = () => toggleFilter("strategy_types", st);
+        container.appendChild(btn);
+      }
+    }
+
+    function toggleFilter(category, value) {
+      const idx = activeTagFilters[category].indexOf(value);
+      if (idx >= 0) activeTagFilters[category].splice(idx, 1);
+      else activeTagFilters[category].push(value);
+      renderAll();
+    }
+
+    function applyTagFilters(entries) {
+      const category = document.getElementById("categoryFilter").value;
+      return entries.filter(e => {
+        if (category && !(e.tags || []).includes(category)) return false;
+        for (const cat of ["tags", "asset_classes", "strategy_types"]) {
+          for (const f of activeTagFilters[cat]) {
+            if (!(e[cat] || []).includes(f)) return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function truncate(text, len = 200) {
+      if (!text) return "";
+      return text.length > len ? text.slice(0, len) + "..." : text;
+    }
+
+    function renderEntries(entries) {
+      const container = document.getElementById("content");
+
+      if (!entries.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h2>No entries found</h2>
+            <p>Try adjusting your search or filters. Ingest content via the API to populate the knowledge base.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '<div class="entry-list">' + entries.map(e => `
+        <div class="entry-card" onclick="showDetail(${e.id})">
+          <div class="entry-header">
+            <span class="entry-type ${e.type}">${e.type}</span>
+            <div class="entry-title">
+              ${e.url ? `<a href="${escHtml(e.url)}" target="_blank" onclick="event.stopPropagation()">${escHtml(e.title)}</a>` : escHtml(e.title)}
+            </div>
+          </div>
+          <div class="entry-meta">
+            ${e.author ? escHtml(e.author) : ""}${e.source ? ` &middot; ${escHtml(e.source)}` : ""}${e.published_at ? ` &middot; ${e.published_at.split("T")[0]}` : ""}
+          </div>
+          ${e.summary ? `<div class="entry-summary">${escHtml(truncate(e.summary))}</div>` : ""}
+          <div class="entry-tags">
+            ${(e.tags || []).map(t => `<span class="tag">${escHtml(t)}</span>`).join("")}
+            ${(e.asset_classes || []).map(t => `<span class="tag asset">${escHtml(t)}</span>`).join("")}
+            ${(e.strategy_types || []).map(t => `<span class="tag strategy">${escHtml(t)}</span>`).join("")}
+          </div>
+        </div>
+      `).join("") + "</div>";
+    }
+
+    function escHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    async function showDetail(id) {
+      const res = await fetch(`${API}/api/entries/${id}`);
+      const e = await res.json();
+      const body = document.getElementById("modalBody");
+
+      body.innerHTML = `
+        <div class="entry-header" style="margin-bottom:0.75rem">
+          <span class="entry-type ${e.type}">${e.type}</span>
+          <h2>${e.url ? `<a href="${escHtml(e.url)}" target="_blank" style="color:var(--text);text-decoration:none">${escHtml(e.title)}</a>` : escHtml(e.title)}</h2>
+        </div>
+        <div class="entry-meta">
+          ${e.author ? escHtml(e.author) : ""}${e.source ? ` &middot; ${escHtml(e.source)}` : ""}${e.published_at ? ` &middot; ${e.published_at.split("T")[0]}` : ""}
+        </div>
+
+        ${e.summary ? `<div class="modal-section"><h3>Summary</h3><p>${escHtml(e.summary)}</p></div>` : ""}
+        ${e.key_concepts ? `<div class="modal-section"><h3>Key Concepts</h3><p>${escHtml(e.key_concepts)}</p></div>` : ""}
+        ${e.business_relevance ? `<div class="modal-section"><h3>Business Relevance</h3><p>${escHtml(e.business_relevance)}</p></div>` : ""}
+
+        <div class="entry-tags" style="margin-top:1rem">
+          ${(e.tags || []).map(t => `<span class="tag">${escHtml(t)}</span>`).join("")}
+          ${(e.asset_classes || []).map(t => `<span class="tag asset">${escHtml(t)}</span>`).join("")}
+          ${(e.strategy_types || []).map(t => `<span class="tag strategy">${escHtml(t)}</span>`).join("")}
+        </div>
+      `;
+
+      document.getElementById("modal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("open");
+    }
+
+    document.getElementById("modal").addEventListener("click", e => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    let searchTimeout;
+    async function renderAll() {
+      const query = document.getElementById("searchInput").value.trim();
+      const type = document.getElementById("typeFilter").value;
+
+      try {
+        const data = await fetchEntries(query, type);
+        allEntries = data.entries || [];
+        const filtered = applyTagFilters(allEntries);
+        renderTags(allEntries);
+        renderEntries(filtered);
+      } catch (err) {
+        document.getElementById("content").innerHTML =
+          `<div class="empty-state"><h2>Error loading entries</h2><p>${escHtml(err.message)}</p></div>`;
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(renderAll, 300);
+    });
+    document.getElementById("typeFilter").addEventListener("change", renderAll);
+    document.getElementById("categoryFilter").addEventListener("change", renderAll);
+
+    async function init() {
+      const stats = await fetchStats();
+      const statsEl = document.getElementById("stats");
+      if (stats.total > 0) {
+        const types = stats.byType.map(t => `${t.count} ${t.type}${t.count !== 1 ? "s" : ""}`).join(", ");
+        statsEl.textContent = `${stats.total} entries (${types})`;
+      } else {
+        statsEl.textContent = "0 entries";
+      }
+      await renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>

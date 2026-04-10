@@ -1,0 +1,28 @@
+{
+  "name": "km-backend",
+  "version": "0.1.0",
+  "description": "Knowledge management backend with YouTube pipeline and AI summarization",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "npx ts-node src/server.ts",
+    "seed": "npx ts-node src/seed.ts",
+    "migrate": "npx ts-node src/db/migrate.ts",
+    "digest:preview": "npx ts-node -e \"const{getDb,migrate}=require('./src/db/schema');const{generateDigest}=require('./src/email/digest');const db=getDb();migrate(db);const d=generateDigest(db);console.log(d.text);db.close()\""
+  },
+  "dependencies": {
+    "@sendgrid/mail": "^8.1.6",
+    "better-sqlite3": "^11.9.0",
+    "express": "^4.21.0",
+    "openai": "^4.77.0",
+    "youtubei.js": "^13.4.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.19.17",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
+  }
+}
